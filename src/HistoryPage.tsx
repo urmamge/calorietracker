@@ -45,10 +45,16 @@ function csvCell(value: unknown): string {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+// Excel runs a cell that starts with one of these as a formula, and anyone can edit names on Open Food Facts.
+function csvText(value: unknown): string {
+  const s = String(value);
+  return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+}
+
 async function exportCsv() {
   const entries = (await fetchEntries()).reverse();
   const lines = [["Date", "Food", "Weight (g)", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"]];
-  for (const e of entries) lines.push([e.date, e.food_name, e.grams, e.calories, e.protein, e.carbs, e.fat].map(String));
+  for (const e of entries) lines.push([e.date, csvText(e.food_name), e.grams, e.calories, e.protein, e.carbs, e.fat].map(String));
   const blob = new Blob(["﻿" + lines.map((l) => l.map(csvCell).join(",")).join("\r\n") + "\r\n"], { type: "text/csv" });
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "calorie-history.csv" });
   a.click();
